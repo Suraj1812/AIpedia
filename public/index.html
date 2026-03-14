@@ -101,6 +101,7 @@
                 </label>
                 <button id="learnButton" type="submit">Learn URL</button>
               </form>
+              <p id="learnStatus" class="learn-status" aria-live="polite"></p>
             </section>
 
             <section id="libraryCard" class="library-card">
@@ -126,12 +127,6 @@
           </aside>
 
           <section class="composer-card" aria-label="Chat workspace">
-            <div class="chat-header chat-header-actions">
-              <button id="clearChatButton" class="ghost-button" type="button">
-                Clear chat
-              </button>
-            </div>
-
             <div id="chatLog" class="chat-log" aria-live="polite"></div>
 
             <form id="chatForm" class="composer">

@@ -17,6 +17,7 @@ const {
   searchAndLearnFromQuery,
   shouldAutoResearch
 } = require("./web-research");
+const { scoreFuzzyTermMatch } = require("./text-match");
 
 const URL_PATTERN = /(?:https?:\/\/[^\s]+|data:text\/html[^\s]+)/gi;
 const IMAGE_REQUEST_PATTERN = /\b(image|images|photo|photos|picture|pictures|pic|pics)\b/i;
@@ -222,16 +223,25 @@ function hasStrongLocalMatch(message, matches) {
   );
   const normalizedName = normalizeTopicText(primary.name || "");
   const hitCount = tokens.filter((token) => haystack.includes(token)).length;
+  const fuzzyMatch = scoreFuzzyTermMatch(tokens, [primary.name, ...(primary.keywords || [])], {
+    tokenThreshold: 0.9,
+    phraseThreshold: 0.88,
+    allowLoosePhrase: tokens.length >= 2
+  });
 
   if (normalizedName && normalizedName.includes(tokens.join(" "))) {
     return true;
   }
 
   if (tokens.length === 1) {
-    return hitCount >= 1;
+    return hitCount >= 1 || fuzzyMatch.strongestTokenSimilarity >= 0.9 || fuzzyMatch.phraseSimilarity >= 0.9;
   }
 
-  return hitCount >= Math.min(2, tokens.length);
+  return (
+    hitCount >= Math.min(2, tokens.length) ||
+    fuzzyMatch.phraseSimilarity >= 0.89 ||
+    fuzzyMatch.fuzzyHits + fuzzyMatch.exactHits >= Math.min(2, tokens.length)
+  );
 }
 
 function buildResearchStatusLine(research) {

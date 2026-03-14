@@ -143,6 +143,8 @@ SITE_URL=https://your-domain.com
 OLLAMA_HOST=http://127.0.0.1:11434
 OLLAMA_MODEL=llama3.2
 AIPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
+AIPEDIA_ADMIN_ID=your-admin@example.com
+AIPEDIA_ADMIN_PASSWORD=use-a-long-random-password
 ```
 
 For production SEO, set `SITE_URL` to your live domain so AIpedia renders:
@@ -191,6 +193,8 @@ HOST=0.0.0.0
 PORT=3000
 SITE_URL=https://your-domain.com
 AIPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
+AIPEDIA_ADMIN_ID=your-admin@example.com
+AIPEDIA_ADMIN_PASSWORD=use-a-long-random-password
 ```
 
 5. Deploy
@@ -207,6 +211,28 @@ Important:
 
 - Without the `/data` volume, new learned topics will not persist reliably across redeploys.
 - If you plan to run Ollama too, use a VPS instead of Railway.
+
+## Admin route
+
+AIpedia now includes a protected admin route at:
+
+```text
+/admin
+```
+
+Notes:
+
+- There is no public button linking to it from the main app.
+- Set `AIPEDIA_ADMIN_ID` and `AIPEDIA_ADMIN_PASSWORD` on the server.
+- If you do not set them, admin login stays disabled and the UI will show a setup error.
+- Example:
+
+```text
+ID: your-admin@example.com
+Password: use-a-long-random-password
+```
+
+- After login, the admin page shows a live preview of the public app and a direct chat panel side by side.
 
 ## Next upgrade ideas
 

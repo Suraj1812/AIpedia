@@ -723,14 +723,16 @@ chatForm.addEventListener("submit", async (event) => {
   await sendMessage(message);
 });
 
-clearChatButton.addEventListener("click", () => {
-  conversation.length = 0;
-  clearChatLog();
-  messageInput.value = "";
-  autoResizeComposer();
-  updateSendButtonState();
-  messageInput.focus();
-});
+if (hasElement(clearChatButton)) {
+  clearChatButton.addEventListener("click", () => {
+    conversation.length = 0;
+    clearChatLog();
+    messageInput.value = "";
+    autoResizeComposer();
+    updateSendButtonState();
+    messageInput.focus();
+  });
+}
 
 messageInput.addEventListener("input", () => {
   autoResizeComposer();

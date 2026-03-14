@@ -3,6 +3,11 @@ const {
   getRelevantChunksForTopic,
   getLearnedTopicDocument
 } = require("./learned-topic-store");
+const {
+  countKeywordHits,
+  normalizeText,
+  scoreFuzzyTermMatch
+} = require("./text-match");
 
 const INTENT_PATTERNS = {
   size: ["size", "big", "large", "small", "long", "length", "height", "tall", "weight", "mass"],
@@ -104,30 +109,20 @@ const FILLER_WORDS = new Set([
 ]);
 
 const GREETING_WORDS = new Set(["hi", "hello", "hey", "yo", "sup"]);
-
-function normalizeText(text) {
-  return String(text || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function escapeForRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function countKeywordHits(message, keyword) {
-  const normalizedKeyword = normalizeText(keyword);
-
-  if (!normalizedKeyword) {
-    return 0;
-  }
-
-  const regex = new RegExp(`\\b${escapeForRegex(normalizedKeyword)}\\b`, "g");
-  const matches = message.match(regex);
-  return matches ? matches.length : 0;
-}
+const IDENTITY_QUESTION_PATTERN = /^(who\s+(is|was|are)|tell me about|what do you know about)\b/i;
+const CURRENT_AFFAIRS_PATTERN = /\b(current|currently|today|now|present|incumbent|latest)\b/i;
+const OFFICE_SIGNAL_WORDS = [
+  "cm",
+  "chief minister",
+  "prime minister",
+  "president",
+  "governor",
+  "ceo",
+  "chairman",
+  "chairperson",
+  "minister",
+  "mayor"
+];
 
 function detectIntent(message) {
   const normalizedMessage = normalizeText(message);
@@ -166,6 +161,16 @@ function isGreetingMessage(message) {
     .filter(Boolean);
 
   return tokens.length > 0 && tokens.every((token) => GREETING_WORDS.has(token));
+}
+
+function isIdentityQuestion(message) {
+  return IDENTITY_QUESTION_PATTERN.test(String(message || "").trim());
+}
+
+function isCurrentAffairsQuestion(message) {
+  return CURRENT_AFFAIRS_PATTERN.test(String(message || "")) || OFFICE_SIGNAL_WORDS.some((signal) => {
+    return countKeywordHits(normalizeText(message), signal) > 0;
+  });
 }
 
 function splitIntoSentences(text) {
@@ -427,6 +432,7 @@ function getLeadingDocumentSentences(document, limit = 4) {
 
 function findOfflineProfile(message, agent) {
   const normalizedMessage = normalizeText(message);
+  const tokens = extractMeaningfulTokens(message);
 
   const candidates = offlineProfiles
     .map((profile) => {
@@ -434,10 +440,15 @@ function findOfflineProfile(message, agent) {
         const hits = countKeywordHits(normalizedMessage, keyword);
         return hits ? total + hits * 25 + keyword.length : total;
       }, 0);
+      const fuzzyMatch = scoreFuzzyTermMatch(tokens, [profile.name, ...(profile.keywords || [])], {
+        tokenThreshold: 0.9,
+        phraseThreshold: 0.88,
+        allowLoosePhrase: tokens.length >= 2
+      });
 
       return {
         profile,
-        score: score + (profile.agent === agent.id ? 10 : 0)
+        score: score + fuzzyMatch.score + (profile.agent === agent.id ? 10 : 0)
       };
     })
     .filter((item) => item.score > 0)
@@ -485,6 +496,78 @@ function pickRelevantFacts(entry, message) {
     .map((item) => item.fact);
 
   return topFacts.length ? topFacts : entry.facts.slice(0, 3);
+}
+
+function hasReliableMatchedKnowledge(matches, message) {
+  const primaryMatch = Array.isArray(matches) ? matches[0] : null;
+
+  if (!primaryMatch) {
+    return false;
+  }
+
+  const tokens = extractMeaningfulTokens(message);
+  if (!tokens.length) {
+    return false;
+  }
+
+  const nameText = normalizeText(primaryMatch.name || "");
+  const keywordText = normalizeText(
+    Array.isArray(primaryMatch.keywords) ? primaryMatch.keywords.join(" ") : ""
+  );
+  const summaryText = normalizeText(
+    [
+      primaryMatch.summary || "",
+      ...(Array.isArray(primaryMatch.facts) ? primaryMatch.facts : [])
+    ].join(" ")
+  );
+  const directHitCount = tokens.filter((token) => {
+    return countKeywordHits(nameText, token) > 0 || countKeywordHits(keywordText, token) > 0;
+  }).length;
+  const contextHitCount = tokens.filter((token) => countKeywordHits(summaryText, token) > 0).length;
+  const fuzzyMatch = scoreFuzzyTermMatch(tokens, [primaryMatch.name, ...(primaryMatch.keywords || [])], {
+    tokenThreshold: 0.9,
+    phraseThreshold: 0.88,
+    allowLoosePhrase: tokens.length >= 2
+  });
+  const officeSignals = OFFICE_SIGNAL_WORDS.filter((signal) => countKeywordHits(normalizeText(message), signal) > 0);
+  const officeSignalHits = officeSignals.filter((signal) => {
+    return (
+      countKeywordHits(nameText, signal) > 0 ||
+      countKeywordHits(keywordText, signal) > 0 ||
+      countKeywordHits(summaryText, signal) > 0
+    );
+  }).length;
+
+  if (isCurrentAffairsQuestion(message) && officeSignals.length) {
+    return (directHitCount >= 1 || fuzzyMatch.fuzzyHits + fuzzyMatch.exactHits >= 1) && officeSignalHits >= 1;
+  }
+
+  if (isIdentityQuestion(message)) {
+    if (tokens.length <= 2) {
+      return directHitCount === tokens.length || fuzzyMatch.phraseSimilarity >= 0.91;
+    }
+
+    return (
+      directHitCount >= Math.max(2, tokens.length - 1) ||
+      fuzzyMatch.phraseSimilarity >= 0.9 ||
+      fuzzyMatch.fuzzyHits + fuzzyMatch.exactHits >= Math.max(2, tokens.length - 1)
+    );
+  }
+
+  if (tokens.length === 1) {
+    return (
+      directHitCount >= 1 ||
+      contextHitCount >= 1 ||
+      fuzzyMatch.strongestTokenSimilarity >= 0.9 ||
+      fuzzyMatch.phraseSimilarity >= 0.9
+    );
+  }
+
+  return (
+    (directHitCount >= 1 && directHitCount + contextHitCount >= Math.min(tokens.length, 3)) ||
+    fuzzyMatch.phraseSimilarity >= 0.89 ||
+    fuzzyMatch.fuzzyHits + fuzzyMatch.exactHits >= Math.min(tokens.length, 2)
+  );
 }
 
 function buildMatchedKnowledgeResponse(matches, message) {
@@ -599,19 +682,39 @@ function buildProfileResponse(profile, message) {
 function buildGenericResponse(agentProfile, message, health) {
   const subject = extractSubjectPhrase(message);
   const isGeneral = agentProfile && agentProfile.id === "general";
+  const needsCurrentVerification = isCurrentAffairsQuestion(message);
+  const isPersonLookup = isIdentityQuestion(message);
   const opening = isGeneral
-    ? subject
-      ? `I do not have a saved local note for "${subject}" yet.`
-      : "I do not have a saved local note for that topic yet."
+    ? needsCurrentVerification
+      ? subject
+        ? `I do not have a verified up-to-date local note for "${subject}" yet.`
+        : "I do not have a verified up-to-date local note for that topic yet."
+      : isPersonLookup
+        ? subject
+          ? `I do not have a verified local note for "${subject}" yet.`
+          : "I do not have a verified local note for that person yet."
+        : subject
+          ? `I do not have a saved local note for "${subject}" yet.`
+          : "I do not have a saved local note for that topic yet."
     : subject
       ? `I do not have a saved local wildlife note for "${subject}" yet.`
       : "I do not have a saved local wildlife note for that topic yet.";
   const modeLine =
     health && health.available === false
-      ? "The local model is offline right now, so this reply is limited to built-in knowledge mode."
-      : null;
+      ? needsCurrentVerification
+        ? "The local model is offline right now, so I cannot safely verify current office holders or live facts from built-in mode alone."
+        : isPersonLookup
+          ? "The local model is offline right now, so I cannot safely fill in missing facts about people from built-in mode alone."
+          : "The local model is offline right now, so this reply is limited to built-in knowledge mode."
+      : needsCurrentVerification
+        ? "This kind of question needs a current source before I should answer confidently."
+        : null;
   const nextStep = isGeneral
-    ? "You can ask a more specific question, paste a source URL to teach me, or start Ollama for richer general answers."
+    ? needsCurrentVerification
+      ? "Use web research or paste a reliable source URL for that topic so AIpedia can learn it before answering."
+      : isPersonLookup
+        ? "Paste a reliable source URL to teach AIpedia about that person, or start Ollama for richer general answers."
+        : "You can ask a more specific question, paste a source URL to teach me, or start Ollama for richer general answers."
     : "Try a more specific animal, habitat, or behavior question, or start Ollama for richer AI answers.";
 
   return [opening, modeLine, agentProfile.genericGuidance, nextStep]
@@ -635,7 +738,7 @@ function buildGreetingResponse(health) {
 }
 
 function buildFallbackResponse({ agent, matches, message, health }) {
-  if (matches.length) {
+  if (matches.length && hasReliableMatchedKnowledge(matches, message)) {
     return buildMatchedKnowledgeResponse(matches, message);
   }
 

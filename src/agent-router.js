@@ -1,5 +1,6 @@
 const { agentProfiles } = require("./knowledge-base");
 const { getAllKnowledgeEntries } = require("./learned-topic-store");
+const { countKeywordHits, normalizeText, scoreFuzzyTermMatch } = require("./text-match");
 
 const agentKeywordMap = {
   animal: [
@@ -174,30 +175,6 @@ const MATCH_STOP_WORDS = new Set([
   "your"
 ]);
 
-function normalizeText(text) {
-  return String(text || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function escapeForRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function countKeywordHits(message, keyword) {
-  const normalizedKeyword = normalizeText(keyword);
-
-  if (!normalizedKeyword) {
-    return 0;
-  }
-
-  const regex = new RegExp(`\\b${escapeForRegex(normalizedKeyword)}\\b`, "g");
-  const matches = message.match(regex);
-  return matches ? matches.length : 0;
-}
-
 function inferEntryAgent(entry) {
   const normalizedText = normalizeText(
     [
@@ -266,7 +243,12 @@ function collectKnowledgeMatches(message) {
         const hits = countKeywordHits(searchableText, token);
         return total + (hits ? hits * (token.length + 2) : 0);
       }, 0);
-      const score = keywordScore + textScore;
+      const fuzzyMatch = scoreFuzzyTermMatch(messageTokens, [entry.name, ...(entry.keywords || [])], {
+        tokenThreshold: 0.9,
+        phraseThreshold: 0.88,
+        allowLoosePhrase: messageTokens.length >= 2
+      });
+      const score = keywordScore + textScore + fuzzyMatch.score;
 
       return {
         entry,

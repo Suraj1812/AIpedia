@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIpedia Admin</title>
+    <meta
+      name="description"
+      content="Protected AIpedia admin workspace with live preview and direct chat access."
+    />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="__THEME_COLOR__" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="__FAVICON_URL__?v=__ASSET_VERSION__"
+    />
+    <link rel="preload" href="/styles.css?v=__ASSET_VERSION__" as="style" />
+    <link rel="stylesheet" href="/styles.css?v=__ASSET_VERSION__" />
+  </head>
+  <body class="admin-page">
+    <div class="page-shell admin-shell">
+      <noscript class="noscript-banner">
+        AIpedia admin needs JavaScript for login, preview, and direct chat.
+      </noscript>
+
+      <main class="admin-layout">
+        <aside class="admin-sidebar">
+          <section class="admin-auth-card">
+            <p class="chat-label">Protected Route</p>
+            <h1 class="admin-title">Admin access</h1>
+            <p class="panel-subtitle admin-auth-copy">
+              Open this route directly at <code>/admin</code>. There is no
+              public button for it.
+            </p>
+
+            <form id="adminLoginForm" class="admin-login-form">
+              <label class="admin-field">
+                <span>Admin ID</span>
+                <input
+                  id="adminIdInput"
+                  name="id"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="Enter your admin ID"
+                  required
+                />
+              </label>
+
+              <label class="admin-field">
+                <span>Password</span>
+                <input
+                  id="adminPasswordInput"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+              </label>
+
+              <button
+                id="adminLoginButton"
+                class="primary-soft-button"
+                type="submit"
+              >
+                Unlock admin
+              </button>
+            </form>
+
+            <p
+              id="adminAuthMessage"
+              class="admin-auth-message"
+              aria-live="polite"
+            >
+              Use the server-configured admin ID and password to open the panel.
+            </p>
+          </section>
+
+          <section id="adminControlCard" class="admin-control-card hidden">
+            <div>
+              <p class="chat-label">Session</p>
+              <h2>Admin controls</h2>
+              <p class="panel-subtitle">
+                Manage the protected view, refresh the preview, and jump into
+                chat without leaving this screen.
+              </p>
+            </div>
+
+            <div class="admin-kv-list">
+              <div class="admin-kv">
+                <span class="admin-kv-label">Signed in as</span>
+                <strong id="adminSessionId" class="admin-kv-value">-</strong>
+              </div>
+              <div class="admin-kv">
+                <span class="admin-kv-label">Session expires</span>
+                <strong id="adminSessionExpiry" class="admin-kv-value">-</strong>
+              </div>
+            </div>
+
+            <div class="admin-stat-grid">
+              <article class="admin-stat-card">
+                <span id="adminTopicCount" class="admin-stat-value">0</span>
+                <span class="admin-stat-label">Topics</span>
+              </article>
+              <article class="admin-stat-card">
+                <span id="adminChunkCount" class="admin-stat-value">0</span>
+                <span class="admin-stat-label">Chunks</span>
+              </article>
+              <article class="admin-stat-card">
+                <span id="adminImageCount" class="admin-stat-value">0</span>
+                <span class="admin-stat-label">Images</span>
+              </article>
+              <article class="admin-stat-card">
+                <span id="adminLinkCount" class="admin-stat-value">0</span>
+                <span class="admin-stat-label">Links</span>
+              </article>
+            </div>
+
+            <div class="admin-control-actions">
+              <a
+                class="secondary-link"
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open public app
+              </a>
+              <button
+                id="adminLogoutButton"
+                class="secondary-button"
+                type="button"
+              >
+                Log out
+              </button>
+            </div>
+          </section>
+
+          <section id="adminLearnCard" class="learn-card hidden">
+            <div class="panel-head"></div>
+
+            <form id="adminLearnForm" class="learn-form">
+              <label class="sr-only" for="adminLearnUrlInput">
+                Teach AIpedia from a URL
+              </label>
+              <input
+                id="adminLearnUrlInput"
+                name="url"
+                type="url"
+                placeholder="https://example.com/article"
+                required
+              />
+              <div class="learn-options">
+                <label class="learn-option">
+                  <span>Pages</span>
+                  <input
+                    id="adminLearnMaxPagesInput"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value="1"
+                  />
+                </label>
+                <label class="learn-option">
+                  <span>Depth</span>
+                  <input
+                    id="adminLearnMaxDepthInput"
+                    type="number"
+                    min="0"
+                    max="4"
+                    value="0"
+                  />
+                </label>
+              </div>
+              <label class="learn-checkbox">
+                <input
+                  id="adminLearnIncludeImagesInput"
+                  type="checkbox"
+                  checked
+                />
+                <span>Store page images in base64 assets</span>
+              </label>
+              <button id="adminLearnButton" type="submit">Learn URL</button>
+            </form>
+
+            <p
+              id="adminLearnStatus"
+              class="learn-status"
+              aria-live="polite"
+            ></p>
+          </section>
+
+          <section id="adminLibraryCard" class="library-card hidden">
+            <div
+              id="adminLibraryEmptyState"
+              class="library-empty-state hidden"
+              aria-live="polite"
+            >
+              <p class="chat-label">Topic Library</p>
+              <h3>Library is empty</h3>
+              <p class="library-empty-copy">
+                Learn from a URL in admin and the saved topics will appear here.
+              </p>
+            </div>
+
+            <div
+              id="adminLearnedTopicsList"
+              class="learned-topics-list"
+              aria-live="polite"
+            ></div>
+          </section>
+        </aside>
+
+        <section class="admin-stage" aria-label="Admin workspace">
+          <header class="admin-stage-head">
+            <div>
+              <p class="chat-label">Admin Workspace</p>
+              <h2>Dual-screen control room</h2>
+              <p class="panel-subtitle">
+                After login you get both screens on the right: the live app and
+                a direct chat panel.
+              </p>
+            </div>
+
+            <span id="adminStageBadge" class="app-pill">Locked</span>
+          </header>
+
+          <div id="adminStageLock" class="admin-stage-lock">
+            <div>
+              <p class="chat-label">Access Required</p>
+              <h3>Log in to unlock the admin screens</h3>
+              <p class="panel-subtitle">
+                The live workspace preview and the direct chat panel appear here
+                after a valid admin sign-in.
+              </p>
+            </div>
+          </div>
+
+          <div id="adminStageGrid" class="admin-stage-grid hidden">
+            <article class="admin-screen">
+              <div class="admin-screen-head">
+                <div>
+                  <p class="chat-label">Screen One</p>
+                  <h3>Live workspace preview</h3>
+                </div>
+
+                <button
+                  id="refreshPreviewButton"
+                  class="ghost-button"
+                  type="button"
+                >
+                  Refresh preview
+                </button>
+              </div>
+
+              <div class="admin-preview-shell">
+                <iframe
+                  id="adminPreviewFrame"
+                  class="admin-preview-frame"
+                  title="AIpedia live workspace preview"
+                  loading="lazy"
+                ></iframe>
+              </div>
+            </article>
+
+            <article class="admin-screen">
+              <div class="admin-screen-head">
+                <div>
+                  <p class="chat-label">Screen Two</p>
+                  <h3>Direct chat access</h3>
+                </div>
+
+                <button
+                  id="adminClearChatButton"
+                  class="ghost-button"
+                  type="button"
+                >
+                  Clear panel
+                </button>
+              </div>
+
+              <div
+                id="adminChatLog"
+                class="admin-chat-log"
+                aria-live="polite"
+              ></div>
+
+              <form id="adminChatForm" class="admin-chat-form">
+                <label class="sr-only" for="adminMessageInput">
+                  Ask AIpedia from admin
+                </label>
+                <textarea
+                  id="adminMessageInput"
+                  name="message"
+                  rows="3"
+                  maxlength="1000"
+                  enterkeyhint="send"
+                  placeholder="Ask AIpedia directly from the admin panel..."
+                  required
+                ></textarea>
+                <button
+                  id="adminSendButton"
+                  class="primary-soft-button"
+                  type="submit"
+                >
+                  Send
+                </button>
+              </form>
+
+              <p class="composer-note admin-screen-note">
+                This uses the same <code>/api/chat</code> endpoint, just without
+                leaving the admin screen.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="adminMessageTemplate">
+      <article class="admin-chat-message">
+        <div class="admin-chat-meta">
+          <span class="admin-chat-role"></span>
+          <span class="admin-chat-agent"></span>
+          <span class="admin-chat-mode hidden"></span>
+        </div>
+        <p class="admin-chat-content"></p>
+      </article>
+    </template>
+
+    <div
+      id="adminTopicPreviewModal"
+      class="topic-modal hidden"
+      aria-hidden="true"
+    >
+      <div class="topic-modal-backdrop" data-admin-topic-close></div>
+      <section
+        class="topic-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="adminTopicPreviewTitle"
+      >
+        <button
+          id="closeAdminTopicPreviewButton"
+          class="topic-modal-close"
+          type="button"
+          aria-label="Close topic preview"
+        >
+          Close
+        </button>
+
+        <div class="topic-modal-content">
+          <p class="chat-label">Topic Preview</p>
+          <h3 id="adminTopicPreviewTitle">Select a topic</h3>
+          <p id="adminTopicPreviewMeta" class="topic-preview-meta">
+            Choose a saved topic from the admin library to inspect its summary,
+            facts, and follow-up prompts.
+          </p>
+          <p id="adminTopicPreviewSummary" class="topic-preview-summary"></p>
+
+          <div class="topic-preview-stats">
+            <article class="topic-stat-card">
+              <span class="topic-stat-value" id="adminTopicPreviewChunkCount"
+                >0</span
+              >
+              <span class="topic-stat-label">Chunks</span>
+            </article>
+            <article class="topic-stat-card">
+              <span class="topic-stat-value" id="adminTopicPreviewImageCount"
+                >0</span
+              >
+              <span class="topic-stat-label">Images</span>
+            </article>
+            <article class="topic-stat-card">
+              <span class="topic-stat-value" id="adminTopicPreviewLinkCount"
+                >0</span
+              >
+              <span class="topic-stat-label">Links</span>
+            </article>
+          </div>
+
+          <div class="topic-preview-section">
+            <p class="chat-label">Key Facts</p>
+            <div id="adminTopicPreviewFacts" class="topic-preview-facts"></div>
+          </div>
+
+          <div class="topic-preview-section">
+            <p class="chat-label">Follow-Up Prompts</p>
+            <div
+              id="adminTopicPreviewFollowUps"
+              class="topic-preview-prompts"
+            ></div>
+          </div>
+
+          <div class="topic-preview-actions">
+            <button
+              id="adminAskTopicButton"
+              class="primary-soft-button"
+              type="button"
+            >
+              Ask in admin chat
+            </button>
+            <a
+              id="adminTopicSourceLink"
+              class="secondary-link"
+              href="#"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open source
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="/admin.js?v=__ASSET_VERSION__"></script>
+  </body>
+</html>

@@ -14,6 +14,7 @@ const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const ASSET_VERSION_FILES = [
   "styles.css",
   "app.js",
+  "admin.js",
   "favicon.svg",
   "site.webmanifest",
   "og-image.svg"

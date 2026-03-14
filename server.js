@@ -1,4 +1,5 @@
 const http = require("http");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const {
@@ -21,6 +22,14 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, "public");
 const SHUTDOWN_SIGNALS = ["SIGINT", "SIGTERM"];
+const ADMIN_ID = String(process.env.AIPEDIA_ADMIN_ID || process.env.ADMIN_ID || "").trim();
+const ADMIN_PASSWORD = String(
+  process.env.AIPEDIA_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || ""
+);
+const ADMIN_AUTH_CONFIGURED = Boolean(ADMIN_ID && ADMIN_PASSWORD);
+const ADMIN_SESSION_COOKIE = "aipedia_admin";
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const adminSessions = new Map();
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -69,6 +78,177 @@ function getLearnOptions(body) {
     maxImageBytes: body.maxImageBytes,
     maxRelatedUrlsPerPage: body.maxRelatedUrlsPerPage
   };
+}
+
+function parseCookies(request) {
+  const cookieHeader = request.headers.cookie;
+
+  if (!cookieHeader) {
+    return {};
+  }
+
+  return cookieHeader.split(";").reduce((cookies, pair) => {
+    const separatorIndex = pair.indexOf("=");
+    const rawName = separatorIndex >= 0 ? pair.slice(0, separatorIndex) : pair;
+    const rawValue = separatorIndex >= 0 ? pair.slice(separatorIndex + 1) : "";
+    const name = rawName.trim();
+
+    if (!name) {
+      return cookies;
+    }
+
+    try {
+      cookies[name] = decodeURIComponent(rawValue.trim());
+    } catch (error) {
+      cookies[name] = rawValue.trim();
+    }
+
+    return cookies;
+  }, {});
+}
+
+function isSecureRequest(request) {
+  const forwardedProto = request.headers["x-forwarded-proto"];
+
+  if (typeof forwardedProto === "string" && forwardedProto.trim()) {
+    return forwardedProto.split(",")[0].trim() === "https";
+  }
+
+  return Boolean(request.socket && request.socket.encrypted);
+}
+
+function serializeCookie(name, value, options = {}) {
+  const parts = [`${name}=${encodeURIComponent(String(value || ""))}`];
+
+  if (options.maxAge !== undefined) {
+    parts.push(`Max-Age=${Math.max(0, Math.floor(Number(options.maxAge) || 0))}`);
+  }
+
+  if (options.path) {
+    parts.push(`Path=${options.path}`);
+  }
+
+  if (options.httpOnly) {
+    parts.push("HttpOnly");
+  }
+
+  if (options.sameSite) {
+    parts.push(`SameSite=${options.sameSite}`);
+  }
+
+  if (options.secure) {
+    parts.push("Secure");
+  }
+
+  return parts.join("; ");
+}
+
+function appendSetCookie(response, cookieValue) {
+  const existing = response.getHeader("Set-Cookie");
+
+  if (!existing) {
+    response.setHeader("Set-Cookie", cookieValue);
+    return;
+  }
+
+  if (Array.isArray(existing)) {
+    response.setHeader("Set-Cookie", [...existing, cookieValue]);
+    return;
+  }
+
+  response.setHeader("Set-Cookie", [existing, cookieValue]);
+}
+
+function cleanupExpiredAdminSessions() {
+  const now = Date.now();
+
+  adminSessions.forEach((session, token) => {
+    if (!session || session.expiresAt <= now) {
+      adminSessions.delete(token);
+    }
+  });
+}
+
+function getAdminSession(request) {
+  cleanupExpiredAdminSessions();
+
+  const cookies = parseCookies(request);
+  const token = cookies[ADMIN_SESSION_COOKIE];
+
+  if (!token) {
+    return null;
+  }
+
+  const session = adminSessions.get(token);
+  if (!session) {
+    return null;
+  }
+
+  if (session.expiresAt <= Date.now()) {
+    adminSessions.delete(token);
+    return null;
+  }
+
+  return {
+    token,
+    ...session
+  };
+}
+
+function setAdminSessionCookie(request, response, token, maxAgeSeconds) {
+  appendSetCookie(
+    response,
+    serializeCookie(ADMIN_SESSION_COOKIE, token, {
+      maxAge: maxAgeSeconds,
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+      secure: isSecureRequest(request)
+    })
+  );
+}
+
+function createAdminSession(request, response) {
+  const token = crypto.randomUUID();
+  const expiresAt = Date.now() + ADMIN_SESSION_TTL_MS;
+
+  adminSessions.set(token, {
+    id: ADMIN_ID,
+    createdAt: new Date().toISOString(),
+    expiresAt
+  });
+
+  setAdminSessionCookie(request, response, token, Math.floor(ADMIN_SESSION_TTL_MS / 1000));
+
+  return {
+    token,
+    expiresAt
+  };
+}
+
+function clearAdminSession(request, response) {
+  const session = getAdminSession(request);
+
+  if (session) {
+    adminSessions.delete(session.token);
+  }
+
+  setAdminSessionCookie(request, response, "", 0);
+}
+
+function safeCompare(value, expected) {
+  const valueBuffer = Buffer.from(String(value || ""));
+  const expectedBuffer = Buffer.from(String(expected || ""));
+
+  if (valueBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(valueBuffer, expectedBuffer);
+}
+
+function getAdminSetupError() {
+  return "Admin login is not configured. Set AIPEDIA_ADMIN_ID and AIPEDIA_ADMIN_PASSWORD on the server.";
 }
 
 function getCacheControl(extension) {
@@ -165,6 +345,86 @@ const server = http.createServer(async (request, response) => {
   }
 
   const url = new URL(request.url, `http://${request.headers.host || `${HOST}:${PORT}`}`);
+
+  if (request.method === "GET" && (url.pathname === "/admin" || url.pathname === "/admin/")) {
+    sendFile(response, path.join(PUBLIC_DIR, "admin.html"), "/admin", request);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/admin/session") {
+    if (!ADMIN_AUTH_CONFIGURED) {
+      sendJson(response, 503, {
+        authenticated: false,
+        error: getAdminSetupError()
+      });
+      return;
+    }
+
+    const session = getAdminSession(request);
+
+    if (!session) {
+      sendJson(response, 401, {
+        authenticated: false
+      });
+      return;
+    }
+
+    sendJson(response, 200, {
+      authenticated: true,
+      id: session.id,
+      expiresAt: new Date(session.expiresAt).toISOString()
+    });
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/admin/login") {
+    try {
+      if (!ADMIN_AUTH_CONFIGURED) {
+        sendJson(response, 503, {
+          error: getAdminSetupError()
+        });
+        return;
+      }
+
+      const body = await getRequestBody(request);
+      const adminId = typeof body.id === "string" ? body.id.trim() : "";
+      const password = typeof body.password === "string" ? body.password : "";
+
+      if (!adminId || !password) {
+        sendJson(response, 400, {
+          error: "Admin ID and password are required."
+        });
+        return;
+      }
+
+      if (!safeCompare(adminId, ADMIN_ID) || !safeCompare(password, ADMIN_PASSWORD)) {
+        sendJson(response, 401, {
+          error: "Invalid admin credentials."
+        });
+        return;
+      }
+
+      const session = createAdminSession(request, response);
+      sendJson(response, 200, {
+        ok: true,
+        id: ADMIN_ID,
+        expiresAt: new Date(session.expiresAt).toISOString()
+      });
+    } catch (error) {
+      sendJson(response, 500, {
+        error: error.message || "Admin login failed."
+      });
+    }
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/admin/logout") {
+    clearAdminSession(request, response);
+    sendJson(response, 200, {
+      ok: true
+    });
+    return;
+  }
 
   if (request.method === "GET" && url.pathname === "/api/health") {
     const snapshot = await getHealthSnapshot();
@@ -326,6 +586,12 @@ const server = http.createServer(async (request, response) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`AIpedia is running at http://${HOST}:${PORT}`);
+
+  if (!ADMIN_AUTH_CONFIGURED) {
+    console.warn(
+      "Admin login is disabled until AIPEDIA_ADMIN_ID and AIPEDIA_ADMIN_PASSWORD are configured."
+    );
+  }
 });
 
 server.keepAliveTimeout = 65_000;

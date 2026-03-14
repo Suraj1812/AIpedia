@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check public/app.js && node --check src/agent-router.js && node --check src/fallback-response.js && node --check src/knowledge-base.js && node --check src/learned-topic-store.js && node --check src/ollama-client.js && node --check src/site-seo.js && node --check src/url-learning.js && node --check src/web-research.js && node --check src/wildpedia-service.js"
+    "check": "node --check server.js && node --check public/app.js && node --check public/admin.js && node --check src/agent-router.js && node --check src/fallback-response.js && node --check src/knowledge-base.js && node --check src/learned-topic-store.js && node --check src/ollama-client.js && node --check src/site-seo.js && node --check src/text-match.js && node --check src/url-learning.js && node --check src/web-research.js && node --check src/wildpedia-service.js"
   },
   "keywords": [
     "aipedia",
