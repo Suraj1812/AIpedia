@@ -362,7 +362,7 @@
   {
     "id": "mickey-mouse",
     "name": "Mickey Mouse",
-    "agent": "animal",
+    "agent": "general",
     "keywords": [
       "mickey mouse",
       "mickey",
