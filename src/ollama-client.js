@@ -69,7 +69,7 @@ async function checkOllamaHealth() {
 
 function buildKnowledgeContext(matches) {
   if (!matches.length) {
-    return "No exact wildlife note matched the user question. Answer conservatively and encourage a follow-up.";
+    return "No exact local note matched the user question. Answer conservatively and say clearly when you are going beyond the saved local notes.";
   }
 
   return matches
@@ -105,6 +105,14 @@ function normalizeHistory(history) {
 }
 
 async function generateWithOllama({ message, history, agent, matches }) {
+  const systemIdentity =
+    agent && agent.id === "general"
+      ? "You are AIpedia, a helpful general assistant with especially strong local knowledge about wildlife."
+      : "You are AIpedia, a friendly wildlife tutor.";
+  const notesInstruction =
+    agent && agent.id === "general"
+      ? "Use the supplied local notes first. If no notes match, you may still answer general questions carefully without forcing the topic back to wildlife."
+      : "Use the supplied wildlife notes first.";
   const payload = {
     model: DEFAULT_OLLAMA_MODEL,
     stream: false,
@@ -112,10 +120,10 @@ async function generateWithOllama({ message, history, agent, matches }) {
       {
         role: "system",
         content: [
-          "You are Wildpedia AI, a friendly wildlife tutor.",
+          systemIdentity,
           `You are currently acting as the ${agent.label}.`,
           agent.promptHint,
-          "Use the supplied wildlife notes first.",
+          notesInstruction,
           "Be educational, accurate, and concise.",
           "If the notes are incomplete, say that you are inferring beyond the local notes."
         ].join(" ")

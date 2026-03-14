@@ -275,6 +275,15 @@ const wildlifeKnowledge = [
 ];
 
 const agentProfiles = {
+  general: {
+    id: "general",
+    label: "General Agent",
+    description: "Handles broad questions outside the wildlife-specific domain.",
+    promptHint:
+      "Answer general questions clearly and directly. Use any supplied local notes first, and if there are no matching notes, answer conservatively without pretending the topic is about wildlife.",
+    genericGuidance:
+      "I can handle broad general questions too. Wildlife is my strongest local domain, but I can still help with general topics, definitions, history, people, ideas, and explanations."
+  },
   animal: {
     id: "animal",
     label: "Animal Agent",

@@ -1,6 +1,6 @@
 {
   "name": "__SITE_NAME__",
-  "short_name": "Wildpedia",
+  "short_name": "AIpedia",
   "description": "__SITE_DESCRIPTION__",
   "start_url": "/",
   "display": "standalone",

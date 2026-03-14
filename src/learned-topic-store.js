@@ -3,11 +3,13 @@ const path = require("path");
 const { wildlifeKnowledge } = require("./knowledge-base");
 
 const LEARNED_TOPICS_FILE =
+  process.env.AIPEDIA_LEARNED_TOPICS_FILE ||
   process.env.WILDPEDIA_LEARNED_TOPICS_FILE ||
   path.join(__dirname, "..", "data", "learned-topics.json");
 const DATA_ROOT = path.dirname(LEARNED_TOPICS_FILE);
 const DOCUMENTS_DIR = path.join(DATA_ROOT, "topic-documents");
 const IMAGE_ASSETS_DIR = path.join(DATA_ROOT, "topic-image-assets");
+const MAX_HYDRATED_IMAGE_BYTES = 6 * 1024 * 1024;
 
 const GENERIC_FOLLOW_UPS = new Set([
   "contents",
@@ -26,6 +28,8 @@ const GENERIC_FOLLOW_UPS = new Set([
 ]);
 
 const KEYWORD_STOP_WORDS = new Set([
+  "a",
+  "an",
   "the",
   "and",
   "for",
@@ -48,10 +52,21 @@ const KEYWORD_STOP_WORDS = new Set([
   "than",
   "such",
   "while",
+  "who",
+  "why",
+  "how",
   "where",
   "which",
   "what",
   "when",
+  "is",
+  "do",
+  "does",
+  "did",
+  "often",
+  "there",
+  "used",
+  "known",
   "your",
   "you",
   "over",
@@ -68,6 +83,22 @@ const KEYWORD_STOP_WORDS = new Set([
 ]);
 
 const AGENT_HINTS = {
+  general: [
+    "universe",
+    "cosmology",
+    "galaxy",
+    "planet",
+    "physics",
+    "history",
+    "government",
+    "election",
+    "politician",
+    "prime minister",
+    "cartoon",
+    "character",
+    "disney",
+    "public domain"
+  ],
   animal: [
     "animal",
     "mammal",
@@ -341,7 +372,10 @@ function isUsefulStoredImage(image) {
       "icon",
       "logo",
       "edit",
-      "help"
+      "help",
+      "displaystyle",
+      "equation",
+      "formula"
     ].some((phrase) => normalizedAlt.includes(phrase))
   ) {
     return false;
@@ -363,6 +397,9 @@ function isUsefulStoredImage(image) {
       "commons-logo",
       "wiktionary",
       "wikibooks",
+      "/media/math/render/",
+      "math/render/svg",
+      "texvc",
       "/images/svg/",
       "sidebar-nav-item-icon",
       "show-more-arrow",
@@ -397,7 +434,16 @@ function inferAgentFromDocument(document, fallbackAgent) {
   });
 
   const top = Object.entries(scores).sort((left, right) => right[1] - left[1])[0];
-  return top && top[1] > 0 ? top[0] : fallbackAgent || "wildlife";
+
+  if (top && top[1] > 0) {
+    return top[0];
+  }
+
+  if (fallbackAgent === "general") {
+    return "general";
+  }
+
+  return "general";
 }
 
 function pickDocumentLeadSentence(document, fallbackSummary) {
@@ -652,6 +698,128 @@ function readImageDataUri(image) {
   }
 }
 
+function resolveStoredImageAssetPath(topicId, image) {
+  if (!image) {
+    return null;
+  }
+
+  if (image.dataUriPath) {
+    return path.isAbsolute(image.dataUriPath)
+      ? image.dataUriPath
+      : path.join(DATA_ROOT, image.dataUriPath);
+  }
+
+  return resolveImageAssetPath(topicId, image.id || "image");
+}
+
+async function fetchImageAsDataUri(sourceUrl) {
+  if (!sourceUrl) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(sourceUrl, {
+      headers: {
+        "User-Agent": "AIpedia/1.0 (local image hydration)"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const mimeType = normalizeText(response.headers.get("content-type")).split(";")[0] || "image/jpeg";
+    if (!mimeType.startsWith("image/")) {
+      return null;
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    if (!buffer.length || buffer.length > MAX_HYDRATED_IMAGE_BYTES) {
+      return null;
+    }
+
+    return {
+      dataUri: `data:${mimeType};base64,${buffer.toString("base64")}`,
+      mimeType,
+      byteLength: buffer.length
+    };
+  } catch (error) {
+    return null;
+  }
+}
+
+async function hydrateImageDataUriForTopic(topicId, imageId) {
+  loadLearnedTopics();
+
+  const entryIndex = learnedTopics.findIndex((entry) => entry.id === topicId);
+  if (entryIndex < 0) {
+    return null;
+  }
+
+  const entry = learnedTopics[entryIndex];
+  const documentPath = entry.documentPath
+    ? path.isAbsolute(entry.documentPath)
+      ? entry.documentPath
+      : path.join(DATA_ROOT, entry.documentPath)
+    : resolveDocumentPath(topicId);
+  const relativeDocumentPath = path.relative(DATA_ROOT, documentPath);
+  const baseDocument = entry.documentPath
+    ? readTopicDocumentByPath(entry.documentPath)
+    : buildDocumentFallback(entry);
+
+  if (!baseDocument || !Array.isArray(baseDocument.images)) {
+    return null;
+  }
+
+  const imageIndex = baseDocument.images.findIndex((image) => image.id === imageId);
+  if (imageIndex < 0) {
+    return null;
+  }
+
+  const existingImage = baseDocument.images[imageIndex];
+  const cachedDataUri = readImageDataUri(existingImage);
+  if (cachedDataUri) {
+    return cachedDataUri;
+  }
+
+  const hydratedImage = await fetchImageAsDataUri(existingImage.sourceUrl);
+  if (!hydratedImage) {
+    return null;
+  }
+
+  ensureStoreDirectories();
+
+  const assetPath = resolveStoredImageAssetPath(topicId, existingImage);
+  const relativeAssetPath = path.relative(DATA_ROOT, assetPath);
+  fs.writeFileSync(assetPath, hydratedImage.dataUri, "utf8");
+
+  const updatedDocument = normalizeTopicDocument({
+    ...baseDocument,
+    images: baseDocument.images.map((image, index) =>
+      index === imageIndex
+        ? {
+            ...image,
+            mimeType: image.mimeType || hydratedImage.mimeType,
+            byteLength: image.byteLength || hydratedImage.byteLength,
+            dataUriPath: relativeAssetPath,
+            dataUri: ""
+          }
+        : image
+    )
+  });
+
+  fs.writeFileSync(documentPath, `${JSON.stringify(updatedDocument, null, 2)}\n`, "utf8");
+
+  learnedTopics[entryIndex] = buildIndexEntryFromDocument(updatedDocument, relativeDocumentPath);
+  persistLearnedTopics();
+
+  return hydratedImage.dataUri;
+}
+
 function removeImageAssets(document) {
   if (!document || !Array.isArray(document.images)) {
     return;
@@ -674,6 +842,22 @@ function removeImageAssets(document) {
       }
     }
   });
+}
+
+function removeDocumentAsset(documentPath) {
+  if (!documentPath) {
+    return;
+  }
+
+  const resolvedPath = path.isAbsolute(documentPath) ? documentPath : path.join(DATA_ROOT, documentPath);
+
+  if (fs.existsSync(resolvedPath)) {
+    try {
+      fs.unlinkSync(resolvedPath);
+    } catch (error) {
+      // Best-effort cleanup keeps deletes resilient.
+    }
+  }
 }
 
 function persistImageAssets(topicId, images) {
@@ -835,7 +1019,10 @@ function getTopicImageSummaries(topicId, limit = 3) {
     return [];
   }
 
-  return document.images.slice(0, limit).map((image) => ({
+  return document.images
+    .filter(isUsefulStoredImage)
+    .slice(0, limit)
+    .map((image) => ({
     id: image.id,
     alt: image.alt,
     sourceUrl: image.sourceUrl,
@@ -844,7 +1031,7 @@ function getTopicImageSummaries(topicId, limit = 3) {
     width: image.width,
     height: image.height,
     dataUriPath: image.dataUriPath
-  }));
+    }));
 }
 
 function getImageDataUriForTopic(topicId, imageId) {
@@ -1013,6 +1200,28 @@ function upsertLearnedTopic(topic) {
   return clone(indexEntry);
 }
 
+function removeLearnedTopic(topicId) {
+  loadLearnedTopics();
+
+  const existingIndex = learnedTopics.findIndex((entry) => entry.id === topicId);
+  if (existingIndex < 0) {
+    return null;
+  }
+
+  const [removedEntry] = learnedTopics.splice(existingIndex, 1);
+  const existingDocument = removedEntry.documentPath
+    ? readTopicDocumentByPath(removedEntry.documentPath)
+    : buildDocumentFallback(removedEntry);
+
+  if (existingDocument) {
+    removeImageAssets(existingDocument);
+  }
+
+  removeDocumentAsset(removedEntry.documentPath || resolveDocumentPath(removedEntry.id));
+  persistLearnedTopics();
+  return clone(removedEntry);
+}
+
 function listStoredDocumentIds() {
   loadLearnedTopics();
   return learnedTopics.map((topic) => topic.id);
@@ -1026,6 +1235,7 @@ module.exports = {
   getAllKnowledgeEntries,
   getCorpusStats,
   getImageDataUriForTopic,
+  hydrateImageDataUriForTopic,
   getLearnedTopicById,
   getLearnedTopicCount: () => {
     loadLearnedTopics();
@@ -1036,6 +1246,7 @@ module.exports = {
   getRelevantChunksForTopic,
   getTopicImageSummaries,
   listStoredDocumentIds,
+  removeLearnedTopic,
   repairLearnedCorpus: () => {
     loadLearnedTopics();
     return repairLoadedCorpus();

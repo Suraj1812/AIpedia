@@ -1,7 +1,7 @@
 {
   "id": "mickey-mouse",
   "name": "Mickey Mouse",
-  "agent": "animal",
+  "agent": "general",
   "keywords": [
     "mickey mouse",
     "mickey",
@@ -22,7 +22,6 @@
     "disney",
     "company",
     "anthropomorphic",
-    "who",
     "typically",
     "wears",
     "red",
@@ -31,8 +30,9 @@
     "shoes",
     "white",
     "gloves",
-    "often",
-    "depicted"
+    "depicted",
+    "cast",
+    "characters"
   ],
   "summary": "Mickey Mouse is a cartoon character co-created in 1928 by Walt Disney and Ub Iwerks.",
   "facts": [

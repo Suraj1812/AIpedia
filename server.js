@@ -4,11 +4,13 @@ const path = require("path");
 const {
   getCorpusStats,
   getImageDataUriForTopic,
+  hydrateImageDataUriForTopic,
   getLearnedTopicDocument
 } = require("./src/learned-topic-store");
 const { applyTemplate, buildSecurityHeaders, buildTemplateData } = require("./src/site-seo");
 const {
   importCorpusFromUrl,
+  queryLearnedTopics,
   routeWildpediaMessage,
   getHealthSnapshot,
   learnTopicFromUrl,
@@ -18,6 +20,7 @@ const {
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, "public");
+const SHUTDOWN_SIGNALS = ["SIGINT", "SIGTERM"];
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -69,7 +72,7 @@ function getLearnOptions(body) {
 }
 
 function getCacheControl(extension) {
-  if ([".html"].includes(extension)) {
+  if ([".html", ".css", ".js", ".webmanifest"].includes(extension)) {
     return "public, max-age=0, must-revalidate";
   }
 
@@ -170,10 +173,16 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (request.method === "GET" && url.pathname === "/api/topics") {
-    const topics = listLearnedTopics();
+    const result = queryLearnedTopics({
+      query: url.searchParams.get("q") || "",
+      agent: url.searchParams.get("agent") || "all",
+      sort: url.searchParams.get("sort") || "",
+      direction: url.searchParams.get("direction") || "",
+      limit: url.searchParams.get("limit") || 18,
+      offset: url.searchParams.get("offset") || 0
+    });
     sendJson(response, 200, {
-      count: topics.length,
-      topics,
+      ...result,
       corpus: getCorpusStats()
     });
     return;
@@ -205,9 +214,29 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "GET" && topicImageMatch) {
     const topicId = decodeURIComponent(topicImageMatch[1]);
     const imageId = decodeURIComponent(topicImageMatch[2]);
-    const dataUri = getImageDataUriForTopic(topicId, imageId);
+    let dataUri = getImageDataUriForTopic(topicId, imageId);
 
     if (!dataUri) {
+      dataUri = await hydrateImageDataUriForTopic(topicId, imageId);
+    }
+
+    if (!dataUri) {
+      const document = getLearnedTopicDocument(topicId);
+      const sourceImage =
+        document && Array.isArray(document.images)
+          ? document.images.find((image) => image.id === imageId)
+          : null;
+
+      if (sourceImage && sourceImage.sourceUrl) {
+        response.writeHead(302, {
+          Location: sourceImage.sourceUrl,
+          "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+          ...buildSecurityHeaders()
+        });
+        response.end();
+        return;
+      }
+
       sendJson(response, 404, { error: "Image not found." });
       return;
     }
@@ -281,7 +310,7 @@ const server = http.createServer(async (request, response) => {
       });
     } catch (error) {
       sendJson(response, 500, {
-        error: error.message || "Wildpedia could not learn from that URL."
+        error: error.message || "AIpedia could not learn from that URL."
       });
     }
     return;
@@ -296,5 +325,36 @@ const server = http.createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Wildpedia AI is running at http://${HOST}:${PORT}`);
+  console.log(`AIpedia is running at http://${HOST}:${PORT}`);
+});
+
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
+let shuttingDown = false;
+
+function shutdown(signal) {
+  if (shuttingDown) {
+    return;
+  }
+
+  shuttingDown = true;
+  console.log(`Received ${signal}. Shutting down AIpedia...`);
+  server.close((error) => {
+    if (error) {
+      console.error("Shutdown error:", error);
+      process.exit(1);
+      return;
+    }
+
+    process.exit(0);
+  });
+
+  setTimeout(() => {
+    process.exit(1);
+  }, 10_000).unref();
+}
+
+SHUTDOWN_SIGNALS.forEach((signal) => {
+  process.on(signal, () => shutdown(signal));
 });

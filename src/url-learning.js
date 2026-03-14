@@ -53,6 +53,20 @@ const STOP_WORDS = new Set([
 ]);
 
 const AGENT_KEYWORDS = {
+  general: [
+    "universe",
+    "cosmology",
+    "galaxy",
+    "planet",
+    "physics",
+    "history",
+    "government",
+    "election",
+    "prime minister",
+    "cartoon",
+    "character",
+    "disney"
+  ],
   animal: [
     "animal",
     "mammal",
@@ -111,6 +125,16 @@ const AGENT_KEYWORDS = {
 };
 
 const STRONG_ENTITY_HINTS = {
+  general: [
+    "universe",
+    "cosmology",
+    "galaxy",
+    "planet",
+    "disney",
+    "cartoon",
+    "character",
+    "public domain"
+  ],
   animal: [
     "canid",
     "mammal",
@@ -159,6 +183,20 @@ const IGNORED_HEADINGS = new Set([
   "books",
   "articles",
   "websites"
+]);
+
+const GENERIC_PAGE_NAMES = new Set([
+  "contents",
+  "overview",
+  "article",
+  "topic",
+  "home",
+  "index",
+  "quick start",
+  "cite this entry",
+  "menu",
+  "navigation",
+  "main page"
 ]);
 
 function clampNumber(value, min, max, fallback) {
@@ -315,10 +353,13 @@ function extractMatches(html, regex) {
 }
 
 function chooseName({ title, headings, url }) {
-  const heading = headings.find(Boolean);
+  const heading = headings.find((item) => !isGenericPageName(item) && !looksLikeSectionHeading(item));
   const parsedUrl = new URL(url);
   const fallbackName = decodeURIComponent(parsedUrl.pathname.split("/").pop() || "Learned Topic");
-  const rawName = heading || title || fallbackName;
+  const candidates = [heading, cleanTitle(title), fallbackName]
+    .map((item) => cleanTitle(item))
+    .filter(Boolean);
+  const rawName = candidates.find((item) => !isGenericPageName(item)) || candidates[0] || fallbackName;
 
   return rawName
     .replace(/\s*[-|]\s*Wikipedia$/i, "")
@@ -332,7 +373,28 @@ function cleanTitle(title) {
     .replace(/\s*[-|]\s*Wikipedia$/i, "")
     .replace(/\s*[-|]\s*Britannica$/i, "")
     .replace(/\s*[-|]\s*National Geographic$/i, "")
+    .replace(/\s*[-|]\s*Merriam[- ]Webster$/i, "")
+    .replace(/\s*[-|]\s*Dictionary\.com$/i, "")
+    .replace(/\s*[-|]\s*Cambridge Dictionary$/i, "")
+    .replace(/[•·]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
+}
+
+function isGenericPageName(value) {
+  return GENERIC_PAGE_NAMES.has(normalizeText(value));
+}
+
+function looksLikeSectionHeading(value) {
+  const cleaned = cleanTitle(value);
+
+  return (
+    /^[ivxlcdm]+\.\s+/i.test(cleaned) ||
+    /^\d+\.\s+/.test(cleaned) ||
+    /^chapter\s+\d+\b/i.test(cleaned) ||
+    /^section\s+\d+\b/i.test(cleaned) ||
+    /^news\s*$/i.test(cleaned)
+  );
 }
 
 function truncateSentence(text, maxLength = 260) {
@@ -512,8 +574,8 @@ function deriveSummary(url, sections, description, name) {
   })();
   const descriptionFirst = description && host && !host.includes("wikipedia.org");
   const candidate = descriptionFirst
-    ? description || firstParagraph || `${name} is a topic Wildpedia learned from a web page.`
-    : firstParagraph || description || `${name} is a topic Wildpedia learned from a web page.`;
+    ? description || firstParagraph || `${name} is a topic AIpedia learned from a web page.`
+    : firstParagraph || description || `${name} is a topic AIpedia learned from a web page.`;
   const firstSentence = sentenceSplit(candidate)[0];
   return truncateSentence(firstSentence || candidate, 280);
 }
@@ -617,7 +679,7 @@ function scoreAgent(parts) {
   });
 
   const top = Object.entries(scores).sort((left, right) => right[1] - left[1])[0];
-  return top && top[1] > 0 ? top[0] : "wildlife";
+  return top && top[1] > 0 ? top[0] : "general";
 }
 
 function inferStrongAgentHint(parts) {
@@ -651,7 +713,7 @@ async function fetchText(url, timeoutMs) {
     const response = await fetch(url, {
       signal,
       headers: {
-        "User-Agent": "Wildpedia-AI/1.0"
+        "User-Agent": "AIpedia/1.0"
       }
     });
 
@@ -661,7 +723,7 @@ async function fetchText(url, timeoutMs) {
 
     const contentType = response.headers.get("content-type") || "";
     if (!url.startsWith("data:") && !contentType.includes("text/html")) {
-      throw new Error("Wildpedia can currently learn from HTML pages only.");
+      throw new Error("AIpedia can currently learn from HTML pages only.");
     }
 
     return response.text();
@@ -677,7 +739,7 @@ async function fetchImageAsDataUri(url, options) {
     const response = await fetch(url, {
       signal,
       headers: {
-        "User-Agent": "Wildpedia-AI/1.0"
+        "User-Agent": "AIpedia/1.0"
       }
     });
 
@@ -757,7 +819,10 @@ function isUsefulImageCandidate({ sourceUrl, alt, width, height }) {
     "icon",
     "logo",
     "edit",
-    "help"
+    "help",
+    "displaystyle",
+    "equation",
+    "formula"
   ];
 
   if (ignoredAltPhrases.some((phrase) => normalizedAlt.includes(phrase))) {
@@ -779,7 +844,10 @@ function isUsefulImageCandidate({ sourceUrl, alt, width, height }) {
     "wiki.png",
     "commons-logo",
     "wiktionary",
-    "wikibooks"
+    "wikibooks",
+    "/media/math/render/",
+    "texvc",
+    "math/render/svg"
   ];
 
   return !ignoredUrlParts.some((part) => normalizedUrl.includes(part));
@@ -999,7 +1067,7 @@ async function importCorpusFromUrl(rootUrl, options = {}) {
       });
 
       if (!document.name || !document.summary || !document.fullText) {
-        throw new Error("Wildpedia could not extract enough useful content from that page.");
+        throw new Error("AIpedia could not extract enough useful content from that page.");
       }
 
       const savedTopic = upsertLearnedTopic(document);
@@ -1039,7 +1107,7 @@ async function importCorpusFromUrl(rootUrl, options = {}) {
     ? topics.length === 1
       ? `Learned ${topics[0].name} from ${new URL(String(rootUrl).trim()).hostname || "the provided URL"}.`
       : `Imported ${topics.length} topics from ${new URL(String(rootUrl).trim()).hostname || "the provided URL"}.`
-    : "Wildpedia could not import any topics from that URL.";
+    : "AIpedia could not import any topics from that URL.";
 
   return {
     rootUrl: String(rootUrl || "").trim(),
@@ -1060,7 +1128,7 @@ async function learnTopicFromUrl(url, options = {}) {
 
   if (!result.topics.length) {
     const failure = result.failures[0];
-    throw new Error(failure ? failure.error : "Wildpedia could not learn from that URL.");
+    throw new Error(failure ? failure.error : "AIpedia could not learn from that URL.");
   }
 
   return {

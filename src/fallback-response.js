@@ -75,6 +75,14 @@ const FILLER_WORDS = new Set([
   "tell",
   "me",
   "about",
+  "hi",
+  "hello",
+  "hey",
+  "who",
+  "why",
+  "how",
+  "when",
+  "where",
   "what",
   "is",
   "are",
@@ -94,6 +102,8 @@ const FILLER_WORDS = new Set([
   "on",
   "of"
 ]);
+
+const GREETING_WORDS = new Set(["hi", "hello", "hey", "yo", "sup"]);
 
 function normalizeText(text) {
   return String(text || "")
@@ -150,6 +160,14 @@ function extractMeaningfulTokens(message) {
     .filter((word) => word.length > 2);
 }
 
+function isGreetingMessage(message) {
+  const tokens = normalizeText(message)
+    .split(" ")
+    .filter(Boolean);
+
+  return tokens.length > 0 && tokens.every((token) => GREETING_WORDS.has(token));
+}
+
 function splitIntoSentences(text) {
   return String(text || "")
     .split(/(?<=[.!?])\s+(?=[A-Z0-9("'])/)
@@ -200,7 +218,7 @@ function pickBestOverview(entry, document) {
   return (
     candidates.find((candidate) => !isJunkySummary(candidate)) ||
     candidates[0] ||
-    `${entry.name} is a topic Wildpedia has stored locally.`
+    `${entry.name} is a topic AIpedia has stored locally.`
   );
 }
 
@@ -580,15 +598,38 @@ function buildProfileResponse(profile, message) {
 
 function buildGenericResponse(agentProfile, message, health) {
   const subject = extractSubjectPhrase(message);
-  const opening = subject
-    ? `I do not have a saved local wildlife note for "${subject}" yet.`
-    : "I do not have a saved local wildlife note for that topic yet.";
+  const isGeneral = agentProfile && agentProfile.id === "general";
+  const opening = isGeneral
+    ? subject
+      ? `I do not have a saved local note for "${subject}" yet.`
+      : "I do not have a saved local note for that topic yet."
+    : subject
+      ? `I do not have a saved local wildlife note for "${subject}" yet.`
+      : "I do not have a saved local wildlife note for that topic yet.";
   const modeLine =
     health && health.available === false
       ? "The local model is offline right now, so this reply is limited to built-in knowledge mode."
       : null;
+  const nextStep = isGeneral
+    ? "You can ask a more specific question, paste a source URL to teach me, or start Ollama for richer general answers."
+    : "Try a more specific animal, habitat, or behavior question, or start Ollama for richer AI answers.";
 
-  return [opening, modeLine, agentProfile.genericGuidance, "Try a more specific animal, habitat, or behavior question, or start Ollama for richer AI answers."]
+  return [opening, modeLine, agentProfile.genericGuidance, nextStep]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function buildGreetingResponse(health) {
+  const modeLine =
+    health && health.available === false
+      ? "The local model is offline right now, so I am answering in built-in knowledge mode."
+      : null;
+
+  return [
+    "Hi. You can ask me general questions, and I am especially strong on animals, habitats, species, ecosystems, and wildlife images.",
+    modeLine,
+    "You can also paste a URL and I will try to learn from it."
+  ]
     .filter(Boolean)
     .join("\n\n");
 }
@@ -596,6 +637,10 @@ function buildGenericResponse(agentProfile, message, health) {
 function buildFallbackResponse({ agent, matches, message, health }) {
   if (matches.length) {
     return buildMatchedKnowledgeResponse(matches, message);
+  }
+
+  if (isGreetingMessage(message)) {
+    return buildGreetingResponse(health);
   }
 
   const profile = findOfflineProfile(message, agent);

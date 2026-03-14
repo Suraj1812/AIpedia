@@ -84,6 +84,22 @@ const agentKeywordMap = {
 };
 
 const entryAgentHintMap = {
+  general: [
+    "universe",
+    "cosmology",
+    "galaxy",
+    "planet",
+    "physics",
+    "history",
+    "government",
+    "election",
+    "politician",
+    "prime minister",
+    "cartoon",
+    "character",
+    "disney",
+    "public domain"
+  ],
   animal: [
     "mammal",
     "mammals",
@@ -105,6 +121,58 @@ const entryAgentHintMap = {
   insect: ["insect", "insects", "arthropod", "arthropods", "pollinator", "pollinators"],
   fish: ["fish", "fishes", "shark", "sharks", "salmon", "trout", "tuna", "octopus", "octopi"]
 };
+
+const MATCH_STOP_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "are",
+  "about",
+  "can",
+  "could",
+  "describe",
+  "do",
+  "does",
+  "explain",
+  "for",
+  "give",
+  "hello",
+  "hey",
+  "hi",
+  "how",
+  "i",
+  "info",
+  "information",
+  "is",
+  "it",
+  "know",
+  "me",
+  "my",
+  "of",
+  "on",
+  "please",
+  "tell",
+  "thanks",
+  "thank",
+  "the",
+  "their",
+  "them",
+  "there",
+  "they",
+  "this",
+  "to",
+  "was",
+  "we",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "with",
+  "you",
+  "your"
+]);
 
 function normalizeText(text) {
   return String(text || "")
@@ -146,17 +214,36 @@ function inferEntryAgent(entry) {
     }
   }
 
-  return entry.agent && agentProfiles[entry.agent] ? entry.agent : "wildlife";
+  return entry.agent && agentProfiles[entry.agent] ? entry.agent : "general";
+}
+
+function isMeaningfulToken(token) {
+  return token.length > 2 && !MATCH_STOP_WORDS.has(token);
+}
+
+function isUsefulKeyword(keyword) {
+  const normalizedKeyword = normalizeText(keyword);
+
+  if (!normalizedKeyword) {
+    return false;
+  }
+
+  const parts = normalizedKeyword.split(" ").filter(Boolean);
+  return parts.some(isMeaningfulToken);
 }
 
 function collectKnowledgeMatches(message) {
   const normalizedMessage = normalizeText(message);
-  const messageTokens = normalizedMessage.split(" ").filter((token) => token.length > 2);
+  const messageTokens = normalizedMessage.split(" ").filter(isMeaningfulToken);
   const knowledgeEntries = getAllKnowledgeEntries();
 
   const matches = knowledgeEntries
     .map((entry) => {
       const keywordScore = entry.keywords.reduce((total, keyword) => {
+        if (!isUsefulKeyword(keyword)) {
+          return total;
+        }
+
         const hits = countKeywordHits(normalizedMessage, keyword);
 
         if (!hits) {
@@ -212,7 +299,7 @@ function scoreAgents(message, matches) {
   });
 
   if (Object.values(scores).every((score) => score === 0)) {
-    scores.wildlife = 1;
+    scores.general = 1;
   }
 
   return scores;

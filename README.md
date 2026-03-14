@@ -1,16 +1,17 @@
-# Wildpedia AI
+# AIpedia
 
-**Wildpedia AI - Ask Anything About Wildlife**
+**AIpedia - Ask Anything About Wildlife**
 
-Wildpedia AI is a complete local starter project for a wildlife-focused chatbot. It includes a browser chat interface, an agent router that specializes by topic, a built-in wildlife knowledge base, and optional **Ollama** integration for richer AI-generated answers.
+AIpedia is a complete local starter project for a local-first knowledge chatbot with strong wildlife coverage. It includes a browser chat interface, an agent router that specializes by topic, a built-in knowledge base, and optional **Ollama** integration for richer AI-generated answers.
 
 This version works end to end in two modes:
 
-- **Fallback knowledge mode**: Works immediately with the built-in wildlife notes.
+- **Fallback knowledge mode**: Works immediately with the built-in local notes and curated seed topics.
 - **Ollama mode**: Automatically uses your local model when Ollama is installed and running.
 
 ## What is included
 
+- **General Agent** for broad questions outside the wildlife-specific domain
 - **Animal Agent** for land animals, behavior, and adaptations
 - **Insect Agent** for insects, pollination, and metamorphosis
 - **Fish Agent** for fish, marine life, and aquatic biology
@@ -18,7 +19,7 @@ This version works end to end in two modes:
 - A clean chat UI built with plain HTML, CSS, and JavaScript
 - A Node.js server built with only core modules
 - Local routing logic that sends questions to the best-fit agent
-- A small built-in wildlife knowledge base for immediate answers
+- A small built-in knowledge base and curated seed corpus for immediate answers
 - A learn-from-URL pipeline that saves new topics locally
 - Full-page storage with chunked retrieval and base64 image assets
 
@@ -64,7 +65,7 @@ http://127.0.0.1:3000
 
 ## Learn from URLs
 
-Wildpedia can teach itself new topics from article pages.
+AIpedia can teach itself new topics from article pages.
 
 1. Open the app in your browser
 2. Paste an article URL into the **Teach from a URL** panel and choose:
@@ -123,7 +124,7 @@ ollama pull llama3.2
 ollama serve
 ```
 
-4. Start Wildpedia AI:
+4. Start AIpedia:
 
 ```bash
 npm start
@@ -141,10 +142,10 @@ HOST=127.0.0.1
 SITE_URL=https://your-domain.com
 OLLAMA_HOST=http://127.0.0.1:11434
 OLLAMA_MODEL=llama3.2
-WILDPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
+AIPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
 ```
 
-For production SEO, set `SITE_URL` to your live domain so Wildpedia renders:
+For production SEO, set `SITE_URL` to your live domain so AIpedia renders:
 
 - canonical URLs
 - Open Graph and Twitter image URLs
@@ -164,6 +165,7 @@ For production SEO, set `SITE_URL` to your live domain so Wildpedia renders:
 
 - The app already works without Ollama, but answers are limited to the built-in knowledge base.
 - Learned URL topics also work without Ollama because they are saved into the local fallback knowledge layer.
+- The repo ships with a curated seed corpus only; unrelated or low-quality scraped topics are intentionally excluded from the production bundle.
 - Installing Ollama makes responses much more flexible and conversational.
 - Set `SITE_URL` in production so search engines and social previews use the correct domain.
 - The app is designed to scale better than a single JSON summary file, but “unlimited” still depends on your machine’s disk, memory, and the size of the pages you import.
@@ -172,7 +174,7 @@ For production SEO, set `SITE_URL` to your live domain so Wildpedia renders:
 
 ## Deploy On Railway
 
-Railway is the easiest production host for this project because Wildpedia writes learned topics and image data to local files.
+Railway is the easiest production host for this project because AIpedia writes learned topics and image data to local files.
 
 1. Push this repo to GitHub
 2. Create a new Railway project from the GitHub repo
@@ -188,7 +190,7 @@ Railway is the easiest production host for this project because Wildpedia writes
 HOST=0.0.0.0
 PORT=3000
 SITE_URL=https://your-domain.com
-WILDPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
+AIPEDIA_LEARNED_TOPICS_FILE=/data/learned-topics.json
 ```
 
 5. Deploy

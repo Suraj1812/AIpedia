@@ -1,17 +1,18 @@
 {
-  "name": "wildpedia-ai",
+  "name": "aipedia",
   "version": "1.0.0",
-  "description": "A production-ready wildlife AI chatbot with local knowledge, URL learning, agent routing, and optional Ollama integration.",
+  "description": "AIpedia is a production-ready local AI knowledge assistant with URL learning, agent routing, and optional Ollama integration.",
   "main": "server.js",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "check": "node --check server.js && node --check public/app.js && node --check src/agent-router.js && node --check src/fallback-response.js && node --check src/knowledge-base.js && node --check src/learned-topic-store.js && node --check src/ollama-client.js && node --check src/site-seo.js && node --check src/url-learning.js && node --check src/web-research.js && node --check src/wildpedia-service.js"
   },
   "keywords": [
-    "wildpedia",
+    "aipedia",
     "wildlife ai chatbot",
     "wildlife",
     "animals",

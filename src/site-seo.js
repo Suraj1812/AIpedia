@@ -1,12 +1,23 @@
-const SITE_NAME = "Wildpedia AI";
-const SITE_TITLE = "Wildpedia AI - Local Wildlife Assistant for Animals, Species, and Ecosystems";
+const fs = require("fs");
+const path = require("path");
+
+const SITE_NAME = "AIpedia";
+const SITE_TITLE = "AIpedia - Local AI Assistant for Animals, Species, Knowledge, and Research";
 const SITE_DESCRIPTION =
-  "Wildpedia AI is a wildlife AI chatbot for animals, insects, fish, species, ecosystems, and conservation. Ask questions, learn from URLs, and explore nature with a local AI-powered wildlife knowledge assistant.";
-const DEFAULT_SITE_URL = "https://wildpedia.ai";
+  "AIpedia is a local AI assistant for questions, wildlife learning, URL-based knowledge capture, and agent-routed answers. Ask anything, learn from URLs, and explore knowledge with a local-first AI workspace.";
+const DEFAULT_SITE_URL = "https://aipedia.ai";
 const DEFAULT_LOCALE = "en_US";
 const THEME_COLOR = "#214e34";
 const SOCIAL_IMAGE_PATH = "/og-image.svg";
 const FAVICON_PATH = "/favicon.svg";
+const PUBLIC_DIR = path.join(__dirname, "..", "public");
+const ASSET_VERSION_FILES = [
+  "styles.css",
+  "app.js",
+  "favicon.svg",
+  "site.webmanifest",
+  "og-image.svg"
+].map((file) => path.join(PUBLIC_DIR, file));
 
 const SITE_KEYWORDS = [
   "wildlife ai",
@@ -105,12 +116,25 @@ function buildStructuredData(baseUrl) {
   );
 }
 
+function getAssetVersion() {
+  const newestMtime = ASSET_VERSION_FILES.reduce((latest, filePath) => {
+    try {
+      return Math.max(latest, fs.statSync(filePath).mtimeMs || 0);
+    } catch (error) {
+      return latest;
+    }
+  }, 0);
+
+  return newestMtime > 0 ? Math.floor(newestMtime).toString(36) : "1";
+}
+
 function buildTemplateData(request, pathname) {
   const baseUrl = resolveBaseUrl(request);
   const canonicalUrl = buildPageUrl(baseUrl, pathname);
   const websiteUrl = buildPageUrl(baseUrl, "/");
   const socialImageUrl = buildPageUrl(baseUrl, SOCIAL_IMAGE_PATH);
   const faviconUrl = buildPageUrl(baseUrl, FAVICON_PATH);
+  const assetVersion = getAssetVersion();
 
   return {
     SITE_NAME,
@@ -121,6 +145,7 @@ function buildTemplateData(request, pathname) {
     CANONICAL_URL: canonicalUrl,
     OG_IMAGE_URL: socialImageUrl,
     FAVICON_URL: faviconUrl,
+    ASSET_VERSION: assetVersion,
     DEFAULT_LOCALE,
     THEME_COLOR,
     STRUCTURED_DATA: buildStructuredData(baseUrl)
@@ -148,7 +173,7 @@ function buildSecurityHeaders() {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Content-Security-Policy":
-      "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+      "default-src 'self'; img-src 'self' data: https: http:; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
   };
 }
 
