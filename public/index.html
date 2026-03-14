@@ -1,14 +1,11 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>__SITE_TITLE__</title>
     <meta name="description" content="__SITE_DESCRIPTION__" />
-    <meta
-      name="keywords"
-      content="__SITE_KEYWORDS__"
-    />
+    <meta name="keywords" content="__SITE_KEYWORDS__" />
     <meta
       name="robots"
       content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
@@ -37,20 +34,24 @@
     <meta name="twitter:description" content="__SITE_DESCRIPTION__" />
     <meta name="twitter:image" content="__OG_IMAGE_URL__" />
     <link rel="canonical" href="__CANONICAL_URL__" />
-    <link rel="icon" type="image/svg+xml" href="__FAVICON_URL__?v=__ASSET_VERSION__" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="__FAVICON_URL__?v=__ASSET_VERSION__"
+    />
     <link rel="manifest" href="/site.webmanifest?v=__ASSET_VERSION__" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="preload" href="/styles.css?v=__ASSET_VERSION__" as="style" />
     <link rel="stylesheet" href="/styles.css?v=__ASSET_VERSION__" />
     <script type="application/ld+json">
-__STRUCTURED_DATA__
+      __STRUCTURED_DATA__
     </script>
   </head>
   <body>
     <div class="page-shell">
       <noscript class="noscript-banner">
-        AIpedia needs JavaScript for the live chat experience and URL
-        learning tools.
+        AIpedia needs JavaScript for the live chat experience and URL learning
+        tools.
       </noscript>
 
       <h1 class="sr-only">AIpedia</h1>
@@ -59,19 +60,12 @@ __STRUCTURED_DATA__
         <section class="workspace-grid">
           <aside class="sidebar-stack" aria-label="Knowledge tools">
             <section class="learn-card">
-              <div class="panel-head">
-                <div>
-                  <p class="chat-label">Knowledge Pipeline</p>
-                  <h2>Teach from a URL</h2>
-                  <p class="panel-subtitle">
-                    Import a page, crawl deeper when needed, and keep images in
-                    local assets for future answers.
-                  </p>
-                </div>
-              </div>
+              <div class="panel-head"></div>
 
               <form id="learnForm" class="learn-form">
-                <label class="sr-only" for="learnUrlInput">Teach AIpedia from a URL</label>
+                <label class="sr-only" for="learnUrlInput"
+                  >Teach AIpedia from a URL</label
+                >
                 <input
                   id="learnUrlInput"
                   name="url"
@@ -82,11 +76,23 @@ __STRUCTURED_DATA__
                 <div class="learn-options">
                   <label class="learn-option">
                     <span>Pages</span>
-                    <input id="learnMaxPagesInput" type="number" min="1" max="100" value="1" />
+                    <input
+                      id="learnMaxPagesInput"
+                      type="number"
+                      min="1"
+                      max="100"
+                      value="1"
+                    />
                   </label>
                   <label class="learn-option">
                     <span>Depth</span>
-                    <input id="learnMaxDepthInput" type="number" min="0" max="4" value="0" />
+                    <input
+                      id="learnMaxDepthInput"
+                      type="number"
+                      min="0"
+                      max="4"
+                      value="0"
+                    />
                   </label>
                 </div>
                 <label class="learn-checkbox">
@@ -95,23 +101,27 @@ __STRUCTURED_DATA__
                 </label>
                 <button id="learnButton" type="submit">Learn URL</button>
               </form>
-
-              <p id="learnStatus" class="learn-status">
-                Paste a URL to import a full page. Increase pages and depth when
-                you want AIpedia to follow related links from the same site.
-              </p>
             </section>
 
             <section id="libraryCard" class="library-card">
-              <div id="libraryEmptyState" class="library-empty-state hidden" aria-live="polite">
+              <div
+                id="libraryEmptyState"
+                class="library-empty-state hidden"
+                aria-live="polite"
+              >
                 <p class="chat-label">Topic Library</p>
                 <h3>Library is empty</h3>
                 <p class="library-empty-copy">
-                  Teach AIpedia from a URL and your saved topics will appear here.
+                  Teach AIpedia from a URL and your saved topics will appear
+                  here.
                 </p>
               </div>
 
-              <div id="learnedTopicsList" class="learned-topics-list" aria-live="polite"></div>
+              <div
+                id="learnedTopicsList"
+                class="learned-topics-list"
+                aria-live="polite"
+              ></div>
             </section>
           </aside>
 
@@ -139,7 +149,9 @@ __STRUCTURED_DATA__
             </form>
 
             <p class="composer-note">
-              Press <kbd>Enter</kbd> to send and <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line. Unknown topics can be researched and saved automatically.
+              Press <kbd>Enter</kbd> to send and <kbd>Shift</kbd> +
+              <kbd>Enter</kbd> for a new line. Unknown topics can be researched
+              and saved automatically.
             </p>
           </section>
         </section>
@@ -154,7 +166,12 @@ __STRUCTURED_DATA__
         aria-modal="true"
         aria-labelledby="topicPreviewTitle"
       >
-        <button id="closeTopicPreviewButton" class="topic-modal-close" type="button" aria-label="Close topic preview">
+        <button
+          id="closeTopicPreviewButton"
+          class="topic-modal-close"
+          type="button"
+          aria-label="Close topic preview"
+        >
           Close
         </button>
 
@@ -162,18 +179,22 @@ __STRUCTURED_DATA__
           <p class="chat-label">Topic Preview</p>
           <h3 id="topicPreviewTitle">Select a topic</h3>
           <p id="topicPreviewMeta" class="topic-preview-meta">
-            Choose a saved topic from the library to inspect its summary,
-            facts, and follow-up prompts.
+            Choose a saved topic from the library to inspect its summary, facts,
+            and follow-up prompts.
           </p>
           <p id="topicPreviewSummary" class="topic-preview-summary"></p>
 
           <div class="topic-preview-stats">
             <article class="topic-stat-card">
-              <span class="topic-stat-value" id="topicPreviewChunkCount">0</span>
+              <span class="topic-stat-value" id="topicPreviewChunkCount"
+                >0</span
+              >
               <span class="topic-stat-label">Chunks</span>
             </article>
             <article class="topic-stat-card">
-              <span class="topic-stat-value" id="topicPreviewImageCount">0</span>
+              <span class="topic-stat-value" id="topicPreviewImageCount"
+                >0</span
+              >
               <span class="topic-stat-label">Images</span>
             </article>
             <article class="topic-stat-card">
@@ -193,7 +214,11 @@ __STRUCTURED_DATA__
           </div>
 
           <div class="topic-preview-actions">
-            <button id="askTopicButton" class="primary-soft-button" type="button">
+            <button
+              id="askTopicButton"
+              class="primary-soft-button"
+              type="button"
+            >
               Ask in chat
             </button>
             <a
