@@ -103,49 +103,6 @@ __STRUCTURED_DATA__
             </section>
 
             <section id="libraryCard" class="library-card">
-              <div id="libraryChrome" class="library-chrome">
-              <div class="panel-head panel-head-compact">
-                <span id="topicCount" class="learn-count">0 topics</span>
-              </div>
-
-              <div class="library-toolbar">
-                <label class="search-field" for="topicSearchInput">
-                  <span class="sr-only">Search saved topics</span>
-                  <input
-                    id="topicSearchInput"
-                    type="search"
-                    inputmode="search"
-                    placeholder="Search topics, species, summaries..."
-                  />
-                </label>
-                <label class="select-field" for="topicSortSelect">
-                  <span>Sort</span>
-                  <select id="topicSortSelect">
-                    <option value="relevance">Best match</option>
-                    <option value="name">Name A-Z</option>
-                    <option value="recent">Newest first</option>
-                    <option value="chunks">Most chunks</option>
-                    <option value="images">Most images</option>
-                    <option value="links">Most links</option>
-                  </select>
-                </label>
-              </div>
-
-              <div
-                id="topicAgentFilters"
-                class="filter-row"
-                role="group"
-                aria-label="Filter topics by agent"
-              ></div>
-
-              <p id="corpusStats" class="corpus-stats">
-                0 chunks indexed · 0 images stored · 0 related links
-              </p>
-              <p id="topicResultMeta" class="topic-result-meta">
-                Loading saved topics...
-              </p>
-              </div>
-
               <div id="libraryEmptyState" class="library-empty-state hidden" aria-live="polite">
                 <p class="chat-label">Topic Library</p>
                 <h3>Library is empty</h3>
@@ -155,10 +112,6 @@ __STRUCTURED_DATA__
               </div>
 
               <div id="learnedTopicsList" class="learned-topics-list" aria-live="polite"></div>
-
-              <button id="loadMoreTopicsButton" class="secondary-button hidden" type="button">
-                Load more topics
-              </button>
             </section>
           </aside>
 
