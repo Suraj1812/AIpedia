@@ -1,0 +1,26 @@
+{
+  "name": "wildpedia-ai",
+  "version": "1.0.0",
+  "description": "A production-ready wildlife AI chatbot with local knowledge, URL learning, agent routing, and optional Ollama integration.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "wildpedia",
+    "wildlife ai chatbot",
+    "wildlife",
+    "animals",
+    "species",
+    "ecosystems",
+    "chatbot",
+    "ollama",
+    "nodejs",
+    "ai"
+  ],
+  "license": "MIT"
+}

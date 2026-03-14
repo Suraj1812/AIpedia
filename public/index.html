@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>__SITE_TITLE__</title>
+    <meta name="description" content="__SITE_DESCRIPTION__" />
+    <meta
+      name="keywords"
+      content="__SITE_KEYWORDS__"
+    />
+    <meta
+      name="robots"
+      content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
+    />
+    <meta name="author" content="__SITE_NAME__" />
+    <meta name="application-name" content="__SITE_NAME__" />
+    <meta name="apple-mobile-web-app-title" content="__SITE_NAME__" />
+    <meta name="theme-color" content="__THEME_COLOR__" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="__DEFAULT_LOCALE__" />
+    <meta property="og:site_name" content="__SITE_NAME__" />
+    <meta property="og:title" content="__SITE_TITLE__" />
+    <meta property="og:description" content="__SITE_DESCRIPTION__" />
+    <meta property="og:url" content="__CANONICAL_URL__" />
+    <meta property="og:image" content="__OG_IMAGE_URL__" />
+    <meta
+      property="og:image:alt"
+      content="Wildpedia AI wildlife chatbot interface with animal, species, and ecosystem learning tools."
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="__SITE_TITLE__" />
+    <meta name="twitter:description" content="__SITE_DESCRIPTION__" />
+    <meta name="twitter:image" content="__OG_IMAGE_URL__" />
+    <link rel="canonical" href="__CANONICAL_URL__" />
+    <link rel="icon" type="image/svg+xml" href="__FAVICON_URL__" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="preload" href="/styles.css" as="style" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+__STRUCTURED_DATA__
+    </script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <noscript class="noscript-banner">
+        Wildpedia AI needs JavaScript for the live chat experience and URL
+        learning tools.
+      </noscript>
+      <header class="status-shell">
+        <h1 class="sr-only">Wildpedia AI</h1>
+        <div class="status-card status-card-wide">
+          <p class="status-label">Local AI status</p>
+          <p id="statusBadge" class="status-badge">Checking Ollama...</p>
+          <p id="statusDetail" class="status-detail">
+            Wildpedia will fall back to its built-in knowledge mode if Ollama
+            is not running.
+          </p>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="workspace-grid">
+          <aside class="learn-card">
+            <div class="learn-header">
+              <div>
+                <p class="chat-label">Knowledge Pipeline</p>
+                <h2>Teach from a URL</h2>
+              </div>
+            </div>
+            <p class="learn-copy">
+              Paste an article URL and Wildpedia will extract full page
+              sections, chunked text, related links, and optional base64 image
+              assets. You can also paste a URL directly into the chat box for a
+              single-page learn.
+            </p>
+
+            <form id="learnForm" class="learn-form">
+              <label class="sr-only" for="learnUrlInput">Teach Wildpedia from a URL</label>
+              <input
+                id="learnUrlInput"
+                name="url"
+                type="url"
+                placeholder="https://example.com/article"
+                required
+              />
+              <div class="learn-options">
+                <label class="learn-option">
+                  <span>Pages</span>
+                  <input id="learnMaxPagesInput" type="number" min="1" max="100" value="1" />
+                </label>
+                <label class="learn-option">
+                  <span>Depth</span>
+                  <input id="learnMaxDepthInput" type="number" min="0" max="4" value="0" />
+                </label>
+              </div>
+              <label class="learn-checkbox">
+                <input id="learnIncludeImagesInput" type="checkbox" checked />
+                <span>Store page images in base64 assets</span>
+              </label>
+              <button id="learnButton" type="submit">Learn URL</button>
+            </form>
+
+            <p id="learnStatus" class="learn-status">
+              Paste a URL to import a full page. Increase pages and depth when
+              you want Wildpedia to follow related links from the same site.
+            </p>
+
+            <div class="learned-topics-panel">
+              <div class="learned-topics-head">
+                <p class="chat-label">Saved Topics</p>
+                <span id="topicCount" class="learn-count">0 topics</span>
+              </div>
+              <p id="corpusStats" class="corpus-stats">
+                0 chunks indexed · 0 images stored
+              </p>
+              <div id="learnedTopicsList" class="learned-topics-list"></div>
+            </div>
+          </aside>
+
+          <section class="composer-card" aria-labelledby="chat-title">
+            <div class="chat-header">
+              <div>
+                <p class="chat-label">Conversation</p>
+                <h2 id="chat-title">Explore the wild world</h2>
+              </div>
+              <button id="clearChatButton" class="ghost-button" type="button">
+                Clear chat
+              </button>
+            </div>
+
+            <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+            <div class="suggestions">
+              <button class="suggestion-pill" data-prompt="Why are bees important to ecosystems?">
+                Why are bees important?
+              </button>
+              <button class="suggestion-pill" data-prompt="How do salmon migrate back to rivers?">
+                Salmon migration
+              </button>
+              <button class="suggestion-pill" data-prompt="How do tigers survive in the wild?">
+                Tiger adaptations
+              </button>
+              <button class="suggestion-pill" data-prompt="What do wetlands do for wildlife?">
+                Wetland ecosystems
+              </button>
+            </div>
+
+            <form id="chatForm" class="composer">
+              <label class="sr-only" for="messageInput">Ask Wildpedia AI</label>
+              <textarea
+                id="messageInput"
+                name="message"
+                rows="3"
+                maxlength="1000"
+                placeholder="Ask anything or paste a URL to teach Wildpedia..."
+                required
+              ></textarea>
+              <button id="sendButton" type="submit">Send</button>
+            </form>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <template id="messageTemplate">
+      <article class="message">
+        <div class="message-meta">
+          <span class="message-role"></span>
+          <span class="message-agent"></span>
+          <span class="message-mode hidden"></span>
+        </div>
+        <p class="message-content"></p>
+        <div class="message-gallery hidden"></div>
+      </article>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#F7F0E4"/>
+  <rect width="1200" height="630" fill="url(#paint0_radial)"/>
+  <rect width="1200" height="630" fill="url(#paint1_radial)"/>
+  <rect x="64" y="64" width="1072" height="502" rx="32" fill="#FFFCF7" fill-opacity="0.82" stroke="#18241D" stroke-opacity="0.08"/>
+  <text x="104" y="154" fill="#214E34" font-size="22" font-family="Trebuchet MS, sans-serif" letter-spacing="6">WILDLIFE AI CHATBOT</text>
+  <text x="104" y="250" fill="#18241D" font-size="72" font-weight="700" font-family="Georgia, serif">Wildpedia AI</text>
+  <text x="104" y="312" fill="#214E34" font-size="34" font-family="Trebuchet MS, sans-serif">Ask about animals, species, fish, insects,</text>
+  <text x="104" y="356" fill="#214E34" font-size="34" font-family="Trebuchet MS, sans-serif">ecosystems, habitats, and conservation.</text>
+  <g>
+    <rect x="104" y="408" width="260" height="54" rx="27" fill="#A6C48A" fill-opacity="0.35"/>
+    <text x="138" y="442" fill="#214E34" font-size="24" font-family="Trebuchet MS, sans-serif">Local-first AI</text>
+    <rect x="384" y="408" width="246" height="54" rx="27" fill="#A6C48A" fill-opacity="0.35"/>
+    <text x="418" y="442" fill="#214E34" font-size="24" font-family="Trebuchet MS, sans-serif">URL Learning</text>
+    <rect x="650" y="408" width="280" height="54" rx="27" fill="#A6C48A" fill-opacity="0.35"/>
+    <text x="684" y="442" fill="#214E34" font-size="24" font-family="Trebuchet MS, sans-serif">Wildlife Agents</text>
+  </g>
+  <g transform="translate(920 126)">
+    <rect width="164" height="164" rx="34" fill="#214E34"/>
+    <circle cx="53" cy="53" r="15" fill="#D76A37"/>
+    <circle cx="111" cy="53" r="15" fill="#D76A37"/>
+    <path d="M33 110C33 85.6995 52.6995 66 77 66H87C111.301 66 131 85.6995 131 110V118C131 122.418 127.418 126 123 126H41C36.5817 126 33 122.418 33 118V110Z" fill="#A6C48A"/>
+    <path d="M82 30C94.7025 30 105 40.2975 105 53V62H59V53C59 40.2975 69.2975 30 82 30Z" fill="#F4EAD9"/>
+    <path d="M53 115C59.6667 105.667 69.3333 101 82 101C94.6667 101 104.333 105.667 111 115" stroke="#214E34" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="104" y="520" fill="#18241D" font-size="28" font-family="Trebuchet MS, sans-serif">Ask questions, teach the app from article URLs, and explore wildlife knowledge with local AI.</text>
+  <defs>
+    <radialGradient id="paint0_radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 96) rotate(40.025) scale(362.408 485.658)">
+      <stop stop-color="#D76A37" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#D76A37" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="paint1_radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1056 104) rotate(124.094) scale(338.815 459.518)">
+      <stop stop-color="#4F7C45" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#4F7C45" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
